@@ -71,10 +71,14 @@ export async function clearAllMeetings(): Promise<void> {
 const DEFAULT_SETTINGS: AppSettings = {
   ollamaBaseUrl: "http://localhost:11434",
   ollamaModel: "llama3",
+  aiProvider: "openrouter",
+  openrouterApiKey: "",
+  openrouterModel: "google/gemini-2.5-flash",
   darkMode: true,
   autoScroll: true,
   hideNativeCaptions: true, // Default to true since we show them in the side panel
   speakerColors: {},
+  liveSummaryInterval: 60,
 };
 
 export async function getSettings(): Promise<AppSettings> {

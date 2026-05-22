@@ -13,7 +13,7 @@ import {
   EyeOff,
   Zap,
 } from "lucide-react";
-import { GEMINI_MODELS } from "../../services/gemini";
+import { OPENROUTER_MODELS } from "../../services/openrouter";
 
 // ─── Ollama Status ────────────────────────────────────
 
@@ -62,31 +62,31 @@ export function SettingsPanel() {
 
   const [localUrl, setLocalUrl] = useState(settings.ollamaBaseUrl);
   const [localModel, setLocalModel] = useState(settings.ollamaModel);
-  const [localGeminiKey, setLocalGeminiKey] = useState(settings.geminiApiKey ?? "");
-  const [localGeminiModel, setLocalGeminiModel] = useState(settings.geminiModel ?? "gemini-1.5-flash");
+  const [localOpenRouterKey, setLocalOpenRouterKey] = useState(settings.openrouterApiKey ?? "");
+  const [localOpenRouterModel, setLocalOpenRouterModel] = useState(settings.openrouterModel ?? "google/gemini-2.5-flash");
   const [showKey, setShowKey] = useState(false);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     setLocalUrl(settings.ollamaBaseUrl);
     setLocalModel(settings.ollamaModel);
-    setLocalGeminiKey(settings.geminiApiKey ?? "");
-    setLocalGeminiModel(settings.geminiModel ?? "gemini-1.5-flash");
+    setLocalOpenRouterKey(settings.openrouterApiKey ?? "");
+    setLocalOpenRouterModel(settings.openrouterModel ?? "google/gemini-2.5-flash");
   }, [settings]);
 
   const handleSave = async () => {
     await updateSettings({
       ollamaBaseUrl: localUrl,
       ollamaModel: localModel,
-      geminiApiKey: localGeminiKey,
-      geminiModel: localGeminiModel,
+      openrouterApiKey: localOpenRouterKey,
+      openrouterModel: localOpenRouterModel,
     });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
 
-  const isGemini = settings.aiProvider === "gemini";
-  const geminiConfigured = localGeminiKey.startsWith("AIza") && localGeminiKey.length > 20;
+  const isOpenRouter = settings.aiProvider === "openrouter";
+  const openRouterConfigured = localOpenRouterKey.startsWith("sk-or-v1-") && localOpenRouterKey.length > 20;
 
   return (
     <div className="flex-1 overflow-y-auto">
@@ -100,23 +100,23 @@ export function SettingsPanel() {
           </p>
 
           <div className="grid grid-cols-2 gap-2">
-            {/* Gemini option */}
+            {/* OpenRouter option */}
             <button
-              onClick={() => updateSettings({ aiProvider: "gemini" })}
+              onClick={() => updateSettings({ aiProvider: "openrouter" })}
               className={`flex flex-col items-center gap-2 p-3 rounded-xl border transition-all duration-200 ${
-                isGemini
+                isOpenRouter
                   ? "border-indigo-500/50 bg-indigo-500/10 text-indigo-300"
                   : "border-white/5 bg-white/[0.02] text-slate-500 hover:text-slate-300 hover:bg-white/[0.04]"
               }`}
             >
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${isGemini ? "bg-indigo-500/20" : "bg-white/5"}`}>
+              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${isOpenRouter ? "bg-indigo-500/20" : "bg-white/5"}`}>
                 <Sparkles size={16} />
               </div>
               <div className="text-center">
-                <p className="text-[11px] font-bold">Google Gemini</p>
-                <p className="text-[9px] opacity-60 mt-0.5">Free · Cloud</p>
+                <p className="text-[11px] font-bold">OpenRouter</p>
+                <p className="text-[9px] opacity-60 mt-0.5">Cloud Models</p>
               </div>
-              {isGemini && (
+              {isOpenRouter && (
                 <span className="text-[9px] font-bold text-indigo-400 bg-indigo-500/20 px-2 py-0.5 rounded-full">
                   Active
                 </span>
@@ -127,19 +127,19 @@ export function SettingsPanel() {
             <button
               onClick={() => updateSettings({ aiProvider: "ollama" })}
               className={`flex flex-col items-center gap-2 p-3 rounded-xl border transition-all duration-200 ${
-                !isGemini
+                !isOpenRouter
                   ? "border-teal-500/50 bg-teal-500/10 text-teal-300"
                   : "border-white/5 bg-white/[0.02] text-slate-500 hover:text-slate-300 hover:bg-white/[0.04]"
               }`}
             >
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${!isGemini ? "bg-teal-500/20" : "bg-white/5"}`}>
+              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${!isOpenRouter ? "bg-teal-500/20" : "bg-white/5"}`}>
                 <Cpu size={16} />
               </div>
               <div className="text-center">
                 <p className="text-[11px] font-bold">Ollama</p>
                 <p className="text-[9px] opacity-60 mt-0.5">Local · Private</p>
               </div>
-              {!isGemini && (
+              {!isOpenRouter && (
                 <span className="text-[9px] font-bold text-teal-400 bg-teal-500/20 px-2 py-0.5 rounded-full">
                   Active
                 </span>
@@ -148,29 +148,29 @@ export function SettingsPanel() {
           </div>
         </div>
 
-        {/* ── Gemini Config (shown when Gemini selected) ────── */}
-        {isGemini && (
+        {/* ── OpenRouter Config (shown when OpenRouter selected) ────── */}
+        {isOpenRouter && (
           <div className="space-y-3">
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
               <Sparkles size={12} />
-              Gemini Configuration
+              OpenRouter Configuration
             </p>
 
             <div className="p-3 rounded-xl bg-indigo-500/5 border border-indigo-500/20">
               <p className="text-[11px] text-indigo-300 font-medium mb-1">
-                🎉 Free tier: 15 requests/minute
+                🌐 Access hundreds of AI models
               </p>
               <p className="text-[10px] text-slate-500 mb-2">
-                No credit card needed. Get your free API key:
+                Get your OpenRouter API key:
               </p>
               <a
-                href="https://aistudio.google.com/apikey"
+                href="https://openrouter.ai/settings/keys"
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center gap-1.5 text-[10px] text-indigo-400 hover:text-indigo-300 transition-colors"
               >
                 <ExternalLink size={10} />
-                aistudio.google.com/apikey
+                openrouter.ai/settings/keys
               </a>
             </div>
 
@@ -180,9 +180,9 @@ export function SettingsPanel() {
               <div className="relative">
                 <input
                   type={showKey ? "text" : "password"}
-                  value={localGeminiKey}
-                  onChange={(e) => setLocalGeminiKey(e.target.value)}
-                  placeholder="AIza..."
+                  value={localOpenRouterKey}
+                  onChange={(e) => setLocalOpenRouterKey(e.target.value)}
+                  placeholder="sk-or-v1-..."
                   className="w-full bg-white/5 border border-white/10 rounded-xl text-sm text-slate-200 px-3 py-2 pr-10 focus:outline-none focus:border-indigo-500/50 placeholder-slate-600"
                 />
                 <button
@@ -193,9 +193,9 @@ export function SettingsPanel() {
                   {showKey ? <EyeOff size={13} /> : <Eye size={13} />}
                 </button>
               </div>
-              {localGeminiKey && (
-                <p className={`text-[10px] ${geminiConfigured ? "text-emerald-400" : "text-amber-400"}`}>
-                  {geminiConfigured ? "✓ Key looks valid" : "Key should start with 'AIza'"}
+              {localOpenRouterKey && (
+                <p className={`text-[10px] ${openRouterConfigured ? "text-emerald-400" : "text-amber-400"}`}>
+                  {openRouterConfigured ? "✓ Key looks valid" : "Key should start with 'sk-or-v1-'"}
                 </p>
               )}
             </div>
@@ -205,11 +205,11 @@ export function SettingsPanel() {
               <label className="text-xs font-medium text-slate-400">Model</label>
               <div className="relative">
                 <select
-                  value={localGeminiModel}
-                  onChange={(e) => setLocalGeminiModel(e.target.value)}
+                  value={localOpenRouterModel}
+                  onChange={(e) => setLocalOpenRouterModel(e.target.value)}
                   className="w-full appearance-none bg-white/5 border border-white/10 rounded-xl text-sm text-slate-200 px-3 py-2 pr-8 focus:outline-none focus:border-indigo-500/50"
                 >
-                  {GEMINI_MODELS.map((m) => (
+                  {OPENROUTER_MODELS.map((m) => (
                     <option key={m.id} value={m.id} className="bg-gray-900 text-sm">
                       {m.label}
                     </option>
@@ -218,7 +218,7 @@ export function SettingsPanel() {
                 <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
               </div>
               <p className="text-[10px] text-emerald-500">
-                ✓ gemini-1.5-flash: 1500 req/day free (recommended)
+                ✓ Selected model will be called via OpenRouter
               </p>
             </div>
 
@@ -228,13 +228,13 @@ export function SettingsPanel() {
               className="w-full"
               icon={saved ? <Check size={14} /> : <Sparkles size={14} />}
             >
-              {saved ? "Saved!" : "Save Gemini Key"}
+              {saved ? "Saved!" : "Save OpenRouter Key"}
             </Button>
           </div>
         )}
 
         {/* ── Ollama Config (shown when Ollama selected) ────── */}
-        {!isGemini && (
+        {!isOpenRouter && (
           <div className="space-y-3">
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
               <Cpu size={12} />

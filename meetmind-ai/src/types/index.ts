@@ -68,11 +68,11 @@ export interface AppSettings {
   ollamaBaseUrl: string;
   ollamaModel: string;
   /** Which AI backend to use */
-  aiProvider: "ollama" | "gemini";
-  /** Google Gemini API key — get free key at https://aistudio.google.com/apikey */
-  geminiApiKey: string;
-  /** Which Gemini model to use */
-  geminiModel: string;
+  aiProvider: "ollama" | "openrouter";
+  /** OpenRouter API key */
+  openrouterApiKey: string;
+  /** Which OpenRouter model to use */
+  openrouterModel: string;
   darkMode: boolean;
   autoScroll: boolean;
   hideNativeCaptions: boolean;

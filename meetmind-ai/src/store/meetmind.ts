@@ -18,7 +18,7 @@ import {
   saveSettings,
 } from "../services/db";
 import { ollamaService } from "../services/ollama";
-import { geminiService, GeminiRateLimitError } from "../services/gemini";
+import { openRouterService, OpenRouterRateLimitError } from "../services/openrouter";
 import { generateId, dedupeEntries } from "../utils/helpers";
 
 // ─── State interface ─────────────────────────────────────────
@@ -98,9 +98,9 @@ export const useMeetMindStore = create<MeetMindState>()(
     settings: {
       ollamaBaseUrl: "http://localhost:11434",
       ollamaModel: "llama3",
-      aiProvider: "gemini" as const,
-      geminiApiKey: "",
-      geminiModel: "gemini-1.5-flash",
+      aiProvider: "openrouter" as const,
+      openrouterApiKey: "",
+      openrouterModel: "google/gemini-2.5-flash",
       darkMode: true,
       autoScroll: true,
       hideNativeCaptions: true,
@@ -112,7 +112,7 @@ export const useMeetMindStore = create<MeetMindState>()(
     initApp: async () => {
       const settings = await getSettings();
       ollamaService.setConfig(settings.ollamaBaseUrl, settings.ollamaModel);
-      geminiService.setConfig(settings.geminiApiKey ?? "");
+      openRouterService.setConfig(settings.openrouterApiKey ?? "", settings.openrouterModel);
       set({ settings });
       await get().loadMeetings();
       await get().checkOllamaStatus();
@@ -206,9 +206,9 @@ export const useMeetMindStore = create<MeetMindState>()(
       try {
         let summary: MeetingSummary;
 
-        if (settings.aiProvider === "gemini") {
-          geminiService.setConfig(settings.geminiApiKey);
-          summary = await geminiService.generateSummary(target.transcript);
+        if (settings.aiProvider === "openrouter") {
+          openRouterService.setConfig(settings.openrouterApiKey, settings.openrouterModel);
+          summary = await openRouterService.generateSummary(target.transcript);
         } else {
           ollamaService.setConfig(settings.ollamaBaseUrl, settings.ollamaModel);
           summary = await ollamaService.generateSummary(
@@ -228,12 +228,12 @@ export const useMeetMindStore = create<MeetMindState>()(
         set({ summaryStatus: "success", summaryProgress: "" });
       } catch (err) {
         console.error("[MeetMind] Summary generation failed:", err);
-        if (err instanceof GeminiRateLimitError) {
+        if (err instanceof OpenRouterRateLimitError) {
           set({
             summaryStatus: "error",
             summaryProgress:
-              `⏱️ Gemini rate limit hit. Retry in ~${err.retryAfterSecs}s.\n\n` +
-              `Tip: Switch to gemini-1.5-flash in Settings (free tier: 1500 req/day).`,
+              `⏱️ OpenRouter rate limit hit. Retry in ~${err.retryAfterSecs}s.\n\n` +
+              `Tip: Switch to a different model in Settings or try again later.`,
           });
         } else {
           set({ summaryStatus: "error", summaryProgress: String(err) });
@@ -246,24 +246,24 @@ export const useMeetMindStore = create<MeetMindState>()(
       const { currentMeeting, settings, isOllamaAvailable } = get();
       if (!currentMeeting || currentMeeting.transcript.length < 3) return;
 
-      // Skip if already rate-limited by Gemini
-      if (settings.aiProvider === "gemini" && geminiService.isRateLimited()) {
-        const secs = geminiService.rateLimitSecondsRemaining();
+      // Skip if already rate-limited by OpenRouter
+      if (settings.aiProvider === "openrouter" && openRouterService.isRateLimited()) {
+        const secs = openRouterService.rateLimitSecondsRemaining();
         console.log(`[MeetMind] Skipping live summary — rate limited for ${secs}s`);
         set({ liveSummaryStatus: "ratelimit" as any });
         return;
       }
 
       // Check if AI is available
-      if (settings.aiProvider === "gemini" && !geminiService.isConfigured()) return;
+      if (settings.aiProvider === "openrouter" && !openRouterService.isConfigured()) return;
       if (settings.aiProvider === "ollama" && !isOllamaAvailable) return;
 
       set({ liveSummaryStatus: "loading" });
       try {
         let liveSummary;
-        if (settings.aiProvider === "gemini") {
-          geminiService.setConfig(settings.geminiApiKey, settings.geminiModel);
-          liveSummary = await geminiService.generateLiveSummary(currentMeeting.transcript);
+        if (settings.aiProvider === "openrouter") {
+          openRouterService.setConfig(settings.openrouterApiKey, settings.openrouterModel);
+          liveSummary = await openRouterService.generateLiveSummary(currentMeeting.transcript);
         } else {
           ollamaService.setConfig(settings.ollamaBaseUrl, settings.ollamaModel);
           liveSummary = await ollamaService.generateLiveSummary(currentMeeting.transcript);
@@ -272,7 +272,7 @@ export const useMeetMindStore = create<MeetMindState>()(
         set({ currentMeeting: updated, liveSummaryStatus: "active" });
         saveMeeting(updated);
       } catch (err) {
-        if (err instanceof GeminiRateLimitError) {
+        if (err instanceof OpenRouterRateLimitError) {
           // Soft error — don't block the UI, just wait for the backoff to expire
           console.warn(`[MeetMind] Live summary rate limited: ${err.message}`);
           set({ liveSummaryStatus: "ratelimit" as any });
@@ -343,7 +343,7 @@ export const useMeetMindStore = create<MeetMindState>()(
       set({ settings: updated });
       await saveSettings(updated);
       ollamaService.setConfig(updated.ollamaBaseUrl, updated.ollamaModel);
-      geminiService.setConfig(updated.geminiApiKey ?? "");
+      openRouterService.setConfig(updated.openrouterApiKey ?? "", updated.openrouterModel);
     },
 
     checkOllamaStatus: async () => {

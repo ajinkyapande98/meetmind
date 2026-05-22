@@ -14,7 +14,7 @@ import {
   Clock,
 } from "lucide-react";
 import { exportMeeting } from "../../utils/export";
-import { geminiService } from "../../services/gemini";
+import { openRouterService } from "../../services/openrouter";
 
 // ─── Live Summary Panel ───────────────────────────────────────
 
@@ -33,7 +33,9 @@ function LiveSummaryPanel() {
   const transcriptCount = currentMeeting?.transcript?.length ?? 0;
   const intervalSecs = settings.liveSummaryInterval || 60;
   const isRateLimited = (liveSummaryStatus as string) === "ratelimit";
-  const rateLimitSecs = isRateLimited ? geminiService.rateLimitSecondsRemaining() : 0;
+  const rateLimitSecs = isRateLimited ? openRouterService.rateLimitSecondsRemaining() : 0;
+  const isOllama = settings.aiProvider === "ollama";
+  const isOpenRouter = settings.aiProvider === "openrouter";
 
   // Circular progress as SVG arc
   const radius = 14;
@@ -98,7 +100,12 @@ function LiveSummaryPanel() {
           {/* Manual refresh */}
           <button
             onClick={() => refreshLiveSummary()}
-            disabled={liveSummaryStatus === "loading" || !isOllamaAvailable || transcriptCount < 3}
+            disabled={
+              liveSummaryStatus === "loading" ||
+              (isOllama && !isOllamaAvailable) ||
+              (isOpenRouter && !openRouterService.isConfigured()) ||
+              transcriptCount < 3
+            }
             className="p-1.5 rounded-lg hover:bg-white/8 text-slate-400 hover:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             title="Refresh now"
           >
@@ -117,7 +124,7 @@ function LiveSummaryPanel() {
         )}
 
         {/* Ollama unavailable */}
-        {!isOllamaAvailable && transcriptCount >= 3 && (
+        {isOllama && !isOllamaAvailable && transcriptCount >= 3 && (
           <div className="flex items-center gap-2 p-2 rounded-lg bg-amber-500/10 border border-amber-500/20">
             <AlertTriangle size={12} className="text-amber-400 flex-shrink-0" />
             <p className="text-[10px] text-amber-300">
@@ -127,15 +134,25 @@ function LiveSummaryPanel() {
           </div>
         )}
 
+        {/* OpenRouter unconfigured */}
+        {isOpenRouter && !openRouterService.isConfigured() && transcriptCount >= 3 && (
+          <div className="flex items-center gap-2 p-2 rounded-lg bg-amber-500/10 border border-amber-500/20">
+            <AlertTriangle size={12} className="text-amber-400 flex-shrink-0" />
+            <p className="text-[10px] text-amber-300">
+              OpenRouter not configured — set API key in Settings.
+            </p>
+          </div>
+        )}
+
         {/* Rate limited */}
         {isRateLimited && (
           <div className="flex items-center gap-2 p-2 rounded-lg bg-amber-500/10 border border-amber-500/20">
             <Clock size={12} className="text-amber-400 flex-shrink-0" />
             <p className="text-[10px] text-amber-300">
-              Gemini rate limit — auto-retrying
+              OpenRouter rate limit — auto-retrying
               {rateLimitSecs > 0 ? ` in ${rateLimitSecs}s` : " soon"}.
               {" "}
-              <span className="text-amber-200/70">Switch to gemini-1.5-flash in Settings.</span>
+              <span className="text-amber-200/70">Please check your model or try again later.</span>
             </p>
           </div>
         )}
@@ -344,6 +361,9 @@ export function SummaryPanel() {
   const summary = meeting?.summary;
   const transcriptCount = meeting?.transcript?.length ?? 0;
   const isLiveMeeting = captureStatus === "active" && meeting?.id === currentMeeting?.id;
+  const isOllama = settings.aiProvider === "ollama";
+  const isOpenRouter = settings.aiProvider === "openrouter";
+  const canSummarize = isOllama ? isOllamaAvailable : openRouterService.isConfigured();
 
   // Generating full summary
   if (summaryStatus === "loading") {
@@ -367,16 +387,22 @@ export function SummaryPanel() {
             </div>
           )}
 
-          {summaryProgress?.includes("403") ? (
-            <div className="mt-3 text-[11px] text-slate-400 bg-amber-500/10 p-2.5 rounded-lg border border-amber-500/20 text-left">
-              <span className="font-semibold text-amber-500 block mb-1">CORS Blocked (403 Forbidden)</span>
-              Ollama blocked the request. You must restart Ollama with permissions to allow the browser extension:<br/>
-              <code className="text-emerald-400 block mt-1.5 bg-black/30 p-1.5 rounded">OLLAMA_ORIGINS="*" ollama serve</code>
-            </div>
+          {isOllama ? (
+            summaryProgress?.includes("403") ? (
+              <div className="mt-3 text-[11px] text-slate-400 bg-amber-500/10 p-2.5 rounded-lg border border-amber-500/20 text-left">
+                <span className="font-semibold text-amber-500 block mb-1">CORS Blocked (403 Forbidden)</span>
+                Ollama blocked the request. You must restart Ollama with permissions to allow the browser extension:<br/>
+                <code className="text-emerald-400 block mt-1.5 bg-black/30 p-1.5 rounded">OLLAMA_ORIGINS="*" ollama serve</code>
+              </div>
+            ) : (
+              <p className="text-[11px] text-slate-500 mt-3 leading-relaxed">
+                Make sure Ollama is running at <code className="text-slate-400">{settings.ollamaBaseUrl}</code><br/>
+                and model <code className="text-slate-400">{settings.ollamaModel}</code> is available.
+              </p>
+            )
           ) : (
             <p className="text-[11px] text-slate-500 mt-3 leading-relaxed">
-              Make sure Ollama is running at <code className="text-slate-400">{settings.ollamaBaseUrl}</code><br/>
-              and model <code className="text-slate-400">{settings.ollamaModel}</code> is available.
+              Make sure your OpenRouter API key is valid and you have network connectivity.
             </p>
           )}
         </div>
@@ -440,7 +466,7 @@ export function SummaryPanel() {
               {transcriptCount} transcript entries captured
             </p>
           </div>
-          {!isOllamaAvailable && (
+          {isOllama && !isOllamaAvailable && (
             <div className="w-full p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
               <p className="text-xs text-amber-400 font-medium mb-1">⚠️ Ollama not detected</p>
               <p className="text-xs text-slate-500">
@@ -448,11 +474,19 @@ export function SummaryPanel() {
               </p>
             </div>
           )}
+          {isOpenRouter && !openRouterService.isConfigured() && (
+            <div className="w-full p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
+              <p className="text-xs text-amber-400 font-medium mb-1">⚠️ OpenRouter key missing</p>
+              <p className="text-xs text-slate-500">
+                Please add your OpenRouter API key in the Settings tab.
+              </p>
+            </div>
+          )}
           <Button
             variant="primary"
             icon={<Sparkles size={14} />}
             onClick={() => generateSummary(meeting.id)}
-            disabled={!isOllamaAvailable}
+            disabled={!canSummarize}
           >
             Generate Full Summary
           </Button>
