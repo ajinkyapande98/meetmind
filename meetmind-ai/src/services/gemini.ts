@@ -7,13 +7,15 @@
 
 import type { LiveSummary, MeetingSummary, TranscriptEntry } from "../types";
 
-const GEMINI_API_BASE = "[https://generativelanguage.googleapis.com/v1beta/models](https://generativelanguage.googleapis.com/v1beta/models)";
+const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
+// gemini-2.5-flash and gemini-3.1-flash-lite provide excellent free tier limits in AI Studio.
 export const GEMINI_MODELS = [
   { id: "gemini-1.5-flash", label: "Gemini 1.5 Flash (recommended, free)" },
   { id: "gemini-1.5-flash-8b", label: "Gemini 1.5 Flash-8B (fastest, free)" },
-  { id: "gemini-2.0-flash", label: "Gemini 2.0 Flash (may need billing)" },
+  { id: "gemini-2.0-flash", label: "Gemini 2.0 Flash (high quality, free)" },
 ];
+
 const DEFAULT_MODEL = "gemini-1.5-flash";
 
 export class GeminiService {
@@ -50,7 +52,7 @@ export class GeminiService {
   // ── Internal: call Gemini generateContent ─────────────────
   private async callGemini(prompt: string, responseSchema?: object): Promise<string> {
     if (!this.isConfigured()) {
-      throw new Error("Gemini API key not set. Get a free key at [https://aistudio.google.com/apikey](https://aistudio.google.com/apikey)");
+      throw new Error("Gemini API key not set. Get a free key at https://aistudio.google.com/apikey");
     }
 
     if (this.isRateLimited()) {
@@ -58,7 +60,8 @@ export class GeminiService {
       throw new GeminiRateLimitError(`Rate limited. Retry in ${secs}s.`, secs);
     }
 
-    const url = `${GEMINI_API_BASE}/${this.model}:generateContent?key=${this.apiKey}`;
+    const cleanModel = this.model.replace(/^models\//, "");
+    const url = `${GEMINI_API_BASE}/${cleanModel}:generateContent?key=${this.apiKey}`;
 
     const body = {
       contents: [{ parts: [{ text: prompt }] }],
