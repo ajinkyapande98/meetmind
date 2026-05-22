@@ -1,0 +1,56 @@
+{
+  "name": "meetmind-ai",
+  "displayName": "MeetMind AI",
+  "version": "1.0.0",
+  "description": "MeetMind AI - Smart meeting transcription and AI summarization using local Ollama models",
+  "author": "MeetMind Developer",
+  "scripts": {
+    "dev": "plasmo dev",
+    "build": "plasmo build",
+    "build:prod": "plasmo build --zip",
+    "package": "plasmo package",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "date-fns": "^4.2.1",
+    "idb": "^8.0.3",
+    "lucide-react": "^1.16.0",
+    "plasmo": "0.90.5",
+    "react": "18.2.0",
+    "react-dom": "18.2.0",
+    "tailwind-merge": "^3.6.0",
+    "zustand": "^5.0.13"
+  },
+  "devDependencies": {
+    "@ianvs/prettier-plugin-sort-imports": "4.1.1",
+    "@types/chrome": "0.0.258",
+    "@types/node": "20.11.5",
+    "@types/react": "18.2.48",
+    "@types/react-dom": "18.2.18",
+    "autoprefixer": "^10.5.0",
+    "postcss": "^8.5.15",
+    "prettier": "3.2.4",
+    "tailwindcss": "^3.4.17",
+    "typescript": "5.3.3"
+  },
+  "manifest": {
+    "name": "MeetMind AI",
+    "short_name": "MeetMind",
+    "description": "Automatically capture Google Meet transcripts and generate AI summaries using local Ollama models.",
+    "host_permissions": [
+      "https://meet.google.com/*",
+      "http://localhost:11434/*",
+      "https://generativelanguage.googleapis.com/*"
+    ],
+    "permissions": [
+      "storage",
+      "scripting",
+      "tabs",
+      "activeTab"
+    ],
+    "content_security_policy": {
+      "extension_pages": "script-src 'self'; object-src 'self'; connect-src http://localhost:11434 https://generativelanguage.googleapis.com https://fonts.googleapis.com https://fonts.gstatic.com 'self'"
+    }
+  }
+}
