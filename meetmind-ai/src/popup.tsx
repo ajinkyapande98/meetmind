@@ -5,6 +5,7 @@ import { SummaryPanel } from "./components/summary/SummaryPanel";
 import { HistoryPanel } from "./components/history/HistoryPanel";
 import { SearchPanel } from "./components/history/SearchPanel";
 import { SettingsPanel } from "./components/history/SettingsPanel";
+import { SnapshotsPanel } from "./components/summary/SnapshotsPanel";
 import { Badge } from "./components/ui";
 import { cn } from "./components/ui";
 import {
@@ -14,8 +15,7 @@ import {
   Search,
   Settings,
   BrainCircuit,
-  Wifi,
-  WifiOff,
+  Timer,
 } from "lucide-react";
 import type { ExtensionMessage, TranscriptEntry, Meeting } from "./types";
 import "./styles/globals.css";
@@ -23,17 +23,17 @@ import "./styles/globals.css";
 // ─── Nav Item ─────────────────────────────────────────
 
 interface NavItem {
-  id: "live" | "summary" | "history" | "search" | "settings";
+  id: "live" | "summary" | "snapshots" | "history" | "search" | "settings";
   icon: React.ReactNode;
   label: string;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: "live",     icon: <Mic size={16} />,        label: "Live" },
-  { id: "summary",  icon: <Sparkles size={16} />,   label: "Summary" },
-  { id: "history",  icon: <History size={16} />,    label: "History" },
-  { id: "search",   icon: <Search size={16} />,     label: "Search" },
-  { id: "settings", icon: <Settings size={16} />,   label: "Settings" },
+  { id: "live",      icon: <Mic size={16} />,       label: "Live" },
+  { id: "summary",   icon: <Sparkles size={16} />,  label: "Summary" },
+  { id: "snapshots", icon: <Timer size={16} />,     label: "Snapshots" },
+  { id: "history",   icon: <History size={16} />,   label: "History" },
+  { id: "settings",  icon: <Settings size={16} />,  label: "Settings" },
 ];
 
 // ─── Header ───────────────────────────────────────────
@@ -126,11 +126,12 @@ function TabContent() {
   const { activeTab } = useMeetMindStore();
   return (
     <div className="flex-1 flex flex-col min-h-0 animate-fade-in">
-      {activeTab === "live"     && <TranscriptPanel />}
-      {activeTab === "summary"  && <SummaryPanel />}
-      {activeTab === "history"  && <HistoryPanel />}
-      {activeTab === "search"   && <SearchPanel />}
-      {activeTab === "settings" && <SettingsPanel />}
+      {activeTab === "live"      && <TranscriptPanel />}
+      {activeTab === "summary"   && <SummaryPanel />}
+      {activeTab === "snapshots" && <SnapshotsPanel />}
+      {activeTab === "history"   && <HistoryPanel />}
+      {activeTab === "search"    && <SearchPanel />}
+      {activeTab === "settings"  && <SettingsPanel />}
     </div>
   );
 }

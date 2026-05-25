@@ -33,7 +33,7 @@ interface MeetMindState {
   selectedMeetingId: string | null;
 
   // UI states
-  activeTab: "live" | "summary" | "history" | "settings" | "search";
+  activeTab: "live" | "summary" | "snapshots" | "history" | "settings" | "search";
   summaryStatus: SummaryStatus;
   summaryProgress: string;
   isOllamaAvailable: boolean;
@@ -243,8 +243,9 @@ export const useMeetMindStore = create<MeetMindState>()(
 
     // ── Live Summary ──────────────────────────────────────────
     refreshLiveSummary: async () => {
-      const { currentMeeting, settings, isOllamaAvailable } = get();
-      if (!currentMeeting || currentMeeting.transcript.length < 3) return;
+      const { currentMeeting, settings, isOllamaAvailable, captureStatus } = get();
+      // Hard guard: never run live summary if meeting is not actively capturing
+      if (captureStatus !== "active" || !currentMeeting || currentMeeting.transcript.length < 3) return;
 
       // Skip if already rate-limited by OpenRouter
       if (settings.aiProvider === "openrouter" && openRouterService.isRateLimited()) {
@@ -268,7 +269,12 @@ export const useMeetMindStore = create<MeetMindState>()(
           ollamaService.setConfig(settings.ollamaBaseUrl, settings.ollamaModel);
           liveSummary = await ollamaService.generateLiveSummary(currentMeeting.transcript);
         }
-        const updated: Meeting = { ...currentMeeting, liveSummary };
+        const prevHistory = currentMeeting.liveSummaryHistory ?? [];
+        const updated: Meeting = {
+          ...currentMeeting,
+          liveSummary,
+          liveSummaryHistory: [...prevHistory, liveSummary],
+        };
         set({ currentMeeting: updated, liveSummaryStatus: "active" });
         saveMeeting(updated);
       } catch (err) {

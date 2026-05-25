@@ -23,6 +23,8 @@ export interface Meeting {
   summary?: MeetingSummary;
   /** Updated automatically every N seconds while the meeting is active */
   liveSummary?: LiveSummary;
+  /** Full chronological history of every periodic live summary snapshot */
+  liveSummaryHistory?: LiveSummary[];
   url: string;
 }
 

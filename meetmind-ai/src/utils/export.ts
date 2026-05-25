@@ -80,8 +80,15 @@ export function downloadFile(content: string, filename: string, mimeType: string
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
+  // Must be attached to DOM for Chrome extension popup to trigger download
+  a.style.display = "none";
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  // Slight delay before cleanup so browser has time to initiate the download
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 500);
 }
 
 export function exportMeeting(meeting: Meeting, format: ExportFormat): void {
